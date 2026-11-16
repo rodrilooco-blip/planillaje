@@ -973,20 +973,27 @@ const FormBuilder = {
           Utils.mostrarAlerta(document.getElementById('formMessages'), 'success',
             `${items.length} registro(s) guardado(s)` + (status.pendientes > 0 ? ` (sync pendiente: ${status.pendientes})` : ' (sincronizado)'));
         } else if (editFila) {
+        } else if (editFila) {
           const filasEdicion = this.editFilas?.length ? this.editFilas : [editFila];
-          if (items.length > 0 && filasEdicion.length > 1) {
-            for (let i = 0; i < filasEdicion.length; i++) {
+          if (items.length > 0) {
+            const aActualizar = Math.min(items.length, filasEdicion.length);
+            for (let i = 0; i < aActualizar; i++) {
               await API.actualizarRegistro(this.currentTipo, this.currentHoja, filasEdicion[i], {
                 ...datosPaciente,
                 ...(items[i] || {}),
               });
             }
-            Utils.mostrarAlerta(document.getElementById('formMessages'), 'success', `${filasEdicion.length} registros de la atención actualizados`);
+            const extras = items.slice(filasEdicion.length).filter(it => Object.values(it || {}).some(v => String(v || '').trim()));
+            if (extras.length > 0) {
+              await API.guardarBatch(this.currentTipo, this.currentHoja, datosPaciente, extras);
+            }
+            const total = aActualizar + extras.length;
+            Utils.mostrarAlerta(document.getElementById('formMessages'), 'success',
+              extras.length > 0
+                ? `${total} registro(s) actualizados/agregados`
+                : `${aActualizar} registro(s) de la atención actualizados`);
           } else {
-            await API.actualizarRegistro(this.currentTipo, this.currentHoja, editFila, {
-              ...datosPaciente,
-              ...(items[0] || {}),
-            });
+            await API.actualizarRegistro(this.currentTipo, this.currentHoja, editFila, datosPaciente);
             Utils.mostrarAlerta(document.getElementById('formMessages'), 'success', 'Registro actualizado');
           }
         } else {
@@ -1045,7 +1052,7 @@ const FormBuilder = {
     const camposBase = [
       { key: fechaIngresoKey, label: 'Fecha', type: 'date' },
       { key: tipoExamenKey, label: 'Tipo Examen', type: 'catalogo', catalogo: 'tipoexamen', targetDesc: codigoKey },
-      { key: codigoKey, label: 'C\u00f3digo', type: 'codigo-readonly' },
+      { key: codigoKey, label: 'C\u00f3digo', type: 'codigo-buscable', catalogo: 'procedimientos,medicamentos', targetDesc: nombreKey },
       { key: nombreKey, label: 'Nombre', type: 'nombre-buscable', catalogo: 'procedimientos,medicamentos', targetCode: codigoKey },
       { key: cantidadKey, label: 'Cantidad', type: 'number' },
     ].filter(c => c.key);
@@ -1106,6 +1113,11 @@ const FormBuilder = {
 
       if (col.type === 'codigo-readonly') {
         return `<td class="td-codigo"><input type="text" id="${id}" data-item-key="${col.key}" placeholder="C\u00f3digo auto" readonly></td>`;
+      }
+
+      if (col.type === 'codigo-buscable') {
+        const targetAttr = col.targetDesc ? ` data-targetdesc="${col.targetDesc}"` : '';
+        return `<td class="td-codigo"><div class="input-wrapper"><input type="text" id="${id}" data-item-key="${col.key}" data-catalogo="${col.catalogo}" data-colcodigo="codigo" data-coldesc="descripcion"${targetAttr} placeholder="Buscar c\u00f3digo..." autocomplete="off"></div></td>`;
       }
 
       if (col.type === 'nombre-buscable') {
@@ -1182,8 +1194,6 @@ const FormBuilder = {
       }
     }
 
-    document.getElementById('btnAgregarFila')?.classList.add('profile-hidden-action');
-    tbody.querySelectorAll('.btn-quitar-fila').forEach(btn => btn.classList.add('profile-hidden-action'));
     this.renumerarFilas();
   },
 
@@ -1200,7 +1210,7 @@ const FormBuilder = {
         const input = tr.querySelector(`[data-item-key="${col.key}"]`);
         const val = input ? (input.value || '').toUpperCase().trim() : '';
         item[col.key] = val;
-        if (['catalogo', 'codigo-readonly', 'nombre-buscable'].includes(col.type) && val) tieneDetalle = true;
+        if (['catalogo', 'codigo-readonly', 'codigo-buscable', 'nombre-buscable'].includes(col.type) && val) tieneDetalle = true;
       }
       if (tieneDetalle || incluirVacios) items.push(item);
     }
