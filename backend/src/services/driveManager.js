@@ -232,28 +232,60 @@ async function buscarSpreadsheetPorNombre(tipo, anio, mesNum, carpetaId) {
   return null;
 }
 
-async function crearMes(anio, mesNum) {
+async function obtenerEstadoMes(anio, mesNum) {
+  const codigo = meses.generarCodigo(anio, mesNum);
+  const nombre = meses.generarNombreCarpeta(anio, mesNum);
+  const existenteDb = storage.obtenerMes(codigo);
+  let carpeta = null;
+  let hosp = null;
+  let emerg = null;
+  try {
+    carpeta = await buscarCarpetaPorNombre(anio, mesNum);
+  } catch (e) {
+    console.warn('[DriveManager] No se pudo verificar carpeta del mes ' + codigo + ':', e.message);
+  }
+  const carpetaId = carpeta?.id || existenteDb?.carpeta_id || existenteDb?.carpetaId || null;
+  if (carpetaId) {
+    try { hosp = await buscarSpreadsheetPorNombre('hospitalizacion', anio, mesNum, carpetaId); } catch (e) { /* ignore */ }
+    try { emerg = await buscarSpreadsheetPorNombre('emergencia', anio, mesNum, carpetaId); } catch (e) { /* ignore */ }
+  }
+  const existeCarpeta = !!carpeta || !!existenteDb?.carpeta_id || !!existenteDb?.carpetaId;
+  const existeHosp = !!hosp || !!existenteDb?.hosp_sheet_id;
+  const existeEmerg = !!emerg || !!existenteDb?.emerg_sheet_id;
+  const existe = existeCarpeta || existeHosp || existeEmerg;
+  return {
+    codigo, nombre, anio, mes: mesNum,
+    existe, existeCarpeta, existeHosp, existeEmerg,
+    carpetaId: carpetaId || null,
+    hospSheetId: hosp?.id || existenteDb?.hosp_sheet_id || null,
+    emergSheetId: emerg?.id || existenteDb?.emerg_sheet_id || null,
+  };
+}
+
+async function crearMes(anio, mesNum, opciones = {}) {
+  const { estricto = true } = opciones;
   const codigo = meses.generarCodigo(anio, mesNum);
   const nombreCarpeta = meses.generarNombreCarpeta(anio, mesNum);
 
-  const existente = storage.obtenerMes(codigo);
-  if (existente) {
-    console.log('[DriveManager] Mes ya existe: ' + codigo + ' - devolviendo existente');
-    return existente;
+  const estado = await obtenerEstadoMes(anio, mesNum);
+  if (estado.existe) {
+    if (estricto) {
+      const err = new Error('Ya existe la carpeta/archivos de este mes en Google Drive. Si deseas crearlo nuevamente, debes eliminar la carpeta y los archivos manualmente.');
+      err.code = 'MES_YA_EXISTE';
+      err.status = 409;
+      throw err;
+    }
+    const existente = storage.obtenerMes(codigo);
+    if (existente) return existente;
   }
 
   let carpetaId = null;
   try {
-    const carpetaExistente = await buscarCarpetaPorNombre(anio, mesNum);
-    if (carpetaExistente) {
-      carpetaId = carpetaExistente.id;
-      console.log('[DriveManager] Carpeta ya existe: "' + carpetaExistente.name + '" [' + carpetaId + ']');
-    } else {
-      console.log('[DriveManager] Creando carpeta: ' + nombreCarpeta);
-      carpetaId = await crearCarpeta(nombreCarpeta);
-    }
+    console.log('[DriveManager] Creando carpeta: ' + nombreCarpeta);
+    carpetaId = await crearCarpeta(nombreCarpeta);
   } catch (e) {
     console.warn('[DriveManager] Error con carpeta Drive: ' + e.message);
+    if (estricto) throw e;
   }
 
   // Guardar mes en SQLITE aunque Drive falle — luego se puede enlazar manualmente
@@ -405,6 +437,7 @@ async function enlazarHojaMes(codigo, tipo, { archivoId, nombre } = {}) {
 
 module.exports = {
   crearMes,
+  obtenerEstadoMes,
   listarHojasMes,
   enlazarHojaMes,
   getServiceAccountEmail,

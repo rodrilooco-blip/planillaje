@@ -8,6 +8,13 @@ function ahora() {
   return { anio: d.getFullYear(), mes: d.getMonth() + 1 };
 }
 
+function siguiente(anio, mes) {
+  const m = parseInt(mes, 10);
+  const a = parseInt(anio, 10);
+  if (m >= 12) return { anio: a + 1, mes: 1 };
+  return { anio: a, mes: m + 1 };
+}
+
 function generarCodigo(anio, mes) {
   return anio + '_' + String(mes).padStart(2, '0');
 }
@@ -56,6 +63,7 @@ function nombresMeses() { return NOMBRES_MESES; }
 
 module.exports = {
   ahora,
+  siguiente,
   generarCodigo,
   generarNombre,
   generarNombreCarpeta,

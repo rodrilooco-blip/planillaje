@@ -311,3 +311,11 @@ body {
 .form-group.hidden-field { display: none; }
 .profile-hidden,
 .profile-hidden-action { display: none !important; }
+
+.month-creation-alerts { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; margin-left:.75rem; }
+.month-create-btn { border:1px solid #c7d7fe; background:#eef4ff; color:#1d4ed8; padding:.35rem .7rem; border-radius:.5rem; font-size:.82rem; cursor:pointer; font-weight:600; }
+.month-create-btn:hover:not(:disabled) { background:#dbeafe; }
+.month-create-btn:disabled { opacity:.65; cursor:wait; }
+.month-create-msg { font-size:.82rem; color:#374151; background:#f3f4f6; border:1px solid #d1d5db; padding:.35rem .7rem; border-radius:.5rem; }
+.month-create-msg.error { color:#991b1b; background:#fef2f2; border-color:#fecaca; }
+.month-create-msg.success { color:#166534; background:#f0fdf4; border-color:#bbf7d0; }

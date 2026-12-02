@@ -11,7 +11,11 @@ const API = {
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: res.statusText }));
       const detalles = Array.isArray(err.detalles) && err.detalles.length ? ': ' + err.detalles.join(', ') : '';
-      throw new Error((err.error || 'Error ' + res.status) + detalles);
+      const error = new Error((err.error || 'Error ' + res.status) + detalles);
+      error.code = err.code;
+      error.status = res.status;
+      error.detalles = err.detalles;
+      throw error;
     }
     return res.json();
   },
@@ -103,6 +107,10 @@ const API = {
 
   getMeses() {
     return this.fetchJSON(`${Utils.API_BASE}/planos/meses`);
+  },
+
+  getMesesPendientes() {
+    return this.fetchJSON(`${Utils.API_BASE}/planos/meses/pendientes`);
   },
 
   getDiagnostico() {

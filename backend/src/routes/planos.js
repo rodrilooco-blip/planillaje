@@ -282,17 +282,56 @@ router.post('/meses/limpiar-sa-drive', escrituras, async (req, res) => {
   }
 });
 
+router.get('/meses/pendientes', lecturas, async (req, res) => {
+  try {
+    const actual = mesesUtils.ahora();
+    const siguiente = mesesUtils.siguiente(actual.anio, actual.mes);
+    const construir = async (anio, mes) => {
+      const codigo = mesesUtils.generarCodigo(anio, mes);
+      const nombre = mesesUtils.generarNombreCarpeta(anio, mes);
+      let estado = { existe: !!storage.obtenerMes(codigo) };
+      try {
+        estado = await driveManager.obtenerEstadoMes(anio, mes);
+      } catch (e) {
+        // Si falla la consulta a Drive, usar estado local para no bloquear la UI.
+      }
+      return {
+        anio, mes, codigo, nombre,
+        existe: !!estado.existe,
+        existeCarpeta: !!estado.existeCarpeta,
+        existeHosp: !!estado.existeHosp,
+        existeEmerg: !!estado.existeEmerg,
+        puedeCrear: !estado.existe,
+        motivoBloqueo: estado.existe
+          ? 'Ya existe la carpeta/archivos de este mes en Google Drive. Si deseas crearlo nuevamente, debes eliminar la carpeta y los archivos manualmente.'
+          : '',
+      };
+    };
+    const [actualEstado, siguienteEstado] = await Promise.all([
+      construir(actual.anio, actual.mes),
+      construir(siguiente.anio, siguiente.mes),
+    ]);
+    res.json({ actual: actualEstado, siguiente: siguienteEstado });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.post('/meses/crear', escrituras, async (req, res) => {
   const { anio, mes } = req.body;
   if (!anio || !mes) return res.status(400).json({ error: 'anio y mes requeridos' });
   if (mes < 1 || mes > 12) return res.status(400).json({ error: 'Mes inv\u00e1lido (1-12)' });
 
   try {
-    const codigoPrevio = mesesUtils.generarCodigo(parseInt(anio, 10), parseInt(mes, 10));
-    const preExistia = !!storage.obtenerMes(codigoPrevio);
-    const result = await driveManager.crearMes(parseInt(anio, 10), parseInt(mes, 10));
-    res.json({ exito: true, mes: result, yaExistia: preExistia });
+    const result = await driveManager.crearMes(parseInt(anio, 10), parseInt(mes, 10), { estricto: true });
+    res.json({ exito: true, mes: result });
   } catch (err) {
+    if (err.code === 'MES_YA_EXISTE' || err.status === 409) {
+      return res.status(409).json({
+        error: err.message,
+        code: 'MES_YA_EXISTE',
+      });
+    }
     await driveManager.getServiceAccountEmail();
     const saEmail = driveManager.getServiceAccountEmail();
     res.status(500).json({

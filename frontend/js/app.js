@@ -87,6 +87,72 @@ const App = {
     } catch (err) {
       console.error('Error cargando meses:', err);
     }
+    this.cargarMesesPendientes();
+  },
+
+  async cargarMesesPendientes() {
+    const contenedor = document.getElementById('monthCreationAlerts');
+    if (!contenedor) return;
+    try {
+      const resp = await API.getMesesPendientes();
+      this._mesesPendientes = resp;
+      this.renderMesesPendientes(resp);
+    } catch (err) {
+      console.warn('No se pudieron cargar meses pendientes:', err);
+    }
+  },
+
+  renderMesesPendientes(resp) {
+    const contenedor = document.getElementById('monthCreationAlerts');
+    if (!contenedor) return;
+    contenedor.innerHTML = '';
+    const items = [resp?.actual, resp?.siguiente].filter(Boolean);
+    items.forEach(m => {
+      if (m.existe) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'month-create-btn';
+      btn.dataset.anio = String(m.anio);
+      btn.dataset.mes = String(m.mes);
+      btn.textContent = `Crear ${m.nombre || m.codigo}`;
+      btn.title = `Crear carpeta y archivos limpios (solo encabezados) para ${m.nombre || m.codigo}`;
+      btn.addEventListener('click', () => this.crearMesPendiente(m.anio, m.mes, btn));
+      contenedor.appendChild(btn);
+    });
+  },
+
+  async crearMesPendiente(anio, mes, btn) {
+    const contenedor = document.getElementById('monthCreationAlerts');
+    const original = btn?.textContent;
+    if (btn) { btn.disabled = true; btn.textContent = 'Creando...'; }
+    try {
+      const resp = await API.crearMes(parseInt(anio, 10), parseInt(mes, 10));
+      await this.loadMeses();
+      if (resp.mes?.codigo) this.switchMes(resp.mes.codigo);
+      if (contenedor) {
+        const ok = document.createElement('span');
+        ok.className = 'month-create-msg success';
+        ok.textContent = `Mes ${resp.mes?.nombre || resp.mes?.codigo || ''} creado correctamente.`;
+        contenedor.appendChild(ok);
+        setTimeout(() => ok.remove(), 5000);
+      }
+    } catch (err) {
+      const msg = err?.message || 'Error al crear el mes.';
+      const existe = err?.code === 'MES_YA_EXISTE' || msg.includes('Ya existe la carpeta/archivos de este mes');
+      const texto = existe
+        ? 'Ya existe la carpeta/archivos de este mes en Google Drive. Si deseas crearlo nuevamente, debes eliminar la carpeta y los archivos manualmente.'
+        : msg;
+      if (contenedor) {
+        contenedor.querySelectorAll('.month-create-msg.error').forEach(n => n.remove());
+        const alerta = document.createElement('span');
+        alerta.className = 'month-create-msg error';
+        alerta.textContent = texto;
+        contenedor.appendChild(alerta);
+      }
+      if (existe) await this.cargarMesesPendientes();
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = original || 'Crear mes'; }
+    }
   },
 
   switchMes(codigo) {
@@ -301,9 +367,13 @@ const App = {
       }
       if (btn) { btn.disabled = false; btn.textContent = 'Crear mes'; }
     } catch (err) {
-      Utils.mostrarAlerta(document.getElementById('formMessages'), 'error', 'Error al crear mes: ' + err.message);
+      const msg = (err?.code === 'MES_YA_EXISTE' || (err?.message || '').includes('Ya existe la carpeta/archivos de este mes'))
+        ? 'Ya existe la carpeta/archivos de este mes en Google Drive. Si deseas crearlo nuevamente, debes eliminar la carpeta y los archivos manualmente.'
+        : ('Error al crear mes: ' + err.message);
+      Utils.mostrarAlerta(document.getElementById('formMessages'), 'error', msg);
       const btn = document.getElementById('btnNuevoMes');
       if (btn) { btn.disabled = false; btn.textContent = 'Crear mes'; }
+      if (err?.code === 'MES_YA_EXISTE') this.cargarMesesPendientes();
     }
   },
 
