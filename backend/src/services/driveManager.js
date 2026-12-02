@@ -288,11 +288,16 @@ async function crearMes(anio, mesNum, opciones = {}) {
     if (estricto) throw e;
   }
 
-  // Guardar mes en SQLITE aunque Drive falle — luego se puede enlazar manualmente
-  const result = { codigo, nombre: nombreCarpeta, anio, mes: mesNum, carpetaId: carpetaId || '' };
-  storage.guardarMes(result);
+  if (!carpetaId) {
+    const err = new Error('No se pudo crear la carpeta de Google Drive.');
+    err.code = 'CARPETA_ERROR';
+    err.status = 500;
+    throw err;
+  }
 
   const tipos = ['hospitalizacion', 'emergencia'];
+  const result = { codigo, nombre: nombreCarpeta, anio, mes: mesNum, carpetaId };
+
   for (const tipo of tipos) {
     let sheetId = null;
     try {
@@ -301,11 +306,9 @@ async function crearMes(anio, mesNum, opciones = {}) {
       if (spreadsheetExistente) {
         sheetId = spreadsheetExistente.id;
         console.log('[DriveManager] Spreadsheet existe: "' + spreadsheetExistente.name + '" [' + sheetId + ']');
-      } else if (carpetaId) {
+      } else {
         console.log('[DriveManager] Creando spreadsheet: ' + nombreArchivo);
         sheetId = await crearSpreadsheet(nombreArchivo, carpetaId);
-      } else {
-        console.warn('[DriveManager] Sin carpetaId, no se crea spreadsheet');
       }
 
       if (sheetId) {
@@ -349,14 +352,14 @@ async function crearMes(anio, mesNum, opciones = {}) {
       }
     } catch (e) {
       console.warn('[DriveManager] Error con spreadsheet ' + tipo + ': ' + e.message);
+      if (estricto) throw e;
     }
 
     if (tipo === 'hospitalizacion') result.hosp_sheet_id = sheetId || null;
     else result.emerg_sheet_id = sheetId || null;
-
-    storage.guardarMes(result);
   }
 
+  storage.guardarMes(result);
   return result;
 }
 
