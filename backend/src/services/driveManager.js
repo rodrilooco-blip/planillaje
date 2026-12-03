@@ -47,6 +47,8 @@ async function listarArchivosSADrive() {
     pageSize: 100,
     fields: 'files(id,name,mimeType,parents,size,createdTime,trashed)',
     q: "trashed=false",
+    supportsAllDrives: true,
+    includeItemsFromAllDrives: true,
   });
   return res.data.files || [];
 }
@@ -63,7 +65,7 @@ async function limpiarSADrive(secoId = null, todo = false) {
     if (!todo && f.parents && f.parents.includes(config.googleDriveFolderId)) continue;
     // Saltar tambien archivos compartidos hacia el SA por el usuario (no creados por SA, no se pueden eliminar)
     try {
-      await drive.files.delete({ fileId: f.id });
+      await drive.files.delete({ fileId: f.id, supportsAllDrives: true });
       eliminados.push({ id: f.id, name: f.name, mimeType: f.mimeType });
     } catch (e) {
       noEliminados.push({ id: f.id, name: f.name, error: e.message });
@@ -81,6 +83,7 @@ async function crearCarpeta(nombre) {
       parents: [config.googleDriveFolderId],
     },
     fields: 'id',
+    supportsAllDrives: true,
   });
   return res.data.id;
 }async function crearSpreadsheet(nombre, folderId) {
@@ -92,6 +95,7 @@ async function crearCarpeta(nombre) {
       parents: [folderId],
     },
     fields: 'id',
+    supportsAllDrives: true,
   });
   return res.data.id;
 }
@@ -163,6 +167,8 @@ async function buscarCarpetaPorNombre(anio, mesNum) {
       q: `mimeType='application/vnd.google-apps.folder' and name='${escaped}' and '${config.googleDriveFolderId}' in parents and trashed=false`,
       fields: 'files(id,name,parents)',
       pageSize: 5,
+      supportsAllDrives: true,
+      includeItemsFromAllDrives: true,
     });
     const files = res.data.files || [];
     if (files.length > 0) return files[0];
@@ -182,6 +188,8 @@ async function buscarSpreadsheetPorNombre(tipo, anio, mesNum, carpetaId) {
       q: `mimeType='application/vnd.google-apps.spreadsheet' and name='${escaped}' and '${carpetaId}' in parents and trashed=false`,
       fields: 'files(id,name)',
       pageSize: 10,
+      supportsAllDrives: true,
+      includeItemsFromAllDrives: true,
     });
     const files = res.data.files || [];
     if (files.length > 0) {
@@ -195,6 +203,8 @@ async function buscarSpreadsheetPorNombre(tipo, anio, mesNum, carpetaId) {
     q: `mimeType='application/vnd.google-apps.spreadsheet' and '${carpetaId}' in parents and trashed=false`,
     fields: 'files(id,name)',
     pageSize: 50,
+    supportsAllDrives: true,
+    includeItemsFromAllDrives: true,
   });
   const files = res.data.files || [];
   const t = tipo === 'hospitalizacion' ? 'HOSPITALIZACION' : 'EMERGENCIA';
@@ -339,6 +349,8 @@ async function listarArchivosEnCarpeta(folderId) {
     q: `'${folderId}' in parents and trashed=false`,
     fields: 'files(id,name,mimeType,parents)',
     pageSize: 50,
+    supportsAllDrives: true,
+    includeItemsFromAllDrives: true,
   });
   return res.data.files || [];
 }
@@ -362,7 +374,7 @@ async function enlazarHojaMes(codigo, tipo, { archivoId, nombre } = {}) {
   let archivo;
   if (archivoId) {
     const drive = await getDriveClient();
-    const encontrado = await drive.files.get({ fileId: archivoId, fields: 'id,name,mimeType' });
+    const encontrado = await drive.files.get({ fileId: archivoId, fields: 'id,name,mimeType', supportsAllDrives: true });
     if (encontrado.data.mimeType !== 'application/vnd.google-apps.spreadsheet') {
       throw new Error('El archivo indicado no es una hoja de cálculo de Google');
     }
