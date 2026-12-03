@@ -154,32 +154,18 @@ async function copiarEncabezados(origenSheetId, origenTab, destinoSheetId, destT
 }
 
 async function buscarCarpetaPorNombre(anio, mesNum) {
+  if (!config.googleDriveFolderId) throw new Error('No está configurada la carpeta principal de Google Drive.');
   const drive = await getDriveClient();
   const nombres = meses.buscarNombreCarpetaVariaciones(anio, mesNum);
   for (const nombreCarpeta of nombres) {
     const escaped = nombreCarpeta.replace(/'/g, "\\'");
-    try {
-      const res = await drive.files.list({
-        q: `mimeType='application/vnd.google-apps.folder' and name='${escaped}' and '${config.googleDriveFolderId}' in parents and trashed=false`,
-        fields: 'files(id,name,parents)',
-        pageSize: 5,
-      });
-      const files = res.data.files || [];
-      if (files.length > 0) return files[0];
-    } catch (e) { /* ignore */ }
-  }
-  // Fallback: buscar en todo el Drive visible
-  for (const nombreCarpeta of nombres) {
-    const escaped = nombreCarpeta.replace(/'/g, "\\'");
-    try {
-      const res = await drive.files.list({
-        q: `mimeType='application/vnd.google-apps.folder' and name='${escaped}' and trashed=false`,
-        fields: 'files(id,name,parents)',
-        pageSize: 5,
-      });
-      const files = res.data.files || [];
-      if (files.length > 0) return files[0];
-    } catch (e) { /* ignore */ }
+    const res = await drive.files.list({
+      q: `mimeType='application/vnd.google-apps.folder' and name='${escaped}' and '${config.googleDriveFolderId}' in parents and trashed=false`,
+      fields: 'files(id,name,parents)',
+      pageSize: 5,
+    });
+    const files = res.data.files || [];
+    if (files.length > 0) return files[0];
   }
   return null;
 }
@@ -192,42 +178,33 @@ async function buscarSpreadsheetPorNombre(tipo, anio, mesNum, carpetaId) {
   // Primero probar búsqueda exacta por nombre
   for (const nombreArchivo of nombres) {
     const escaped = nombreArchivo.replace(/'/g, "\\'");
-    try {
-      const res = await drive.files.list({
-        q: `mimeType='application/vnd.google-apps.spreadsheet' and name='${escaped}' and '${carpetaId}' in parents and trashed=false`,
-        fields: 'files(id,name)',
-        pageSize: 10,
-      });
-      const files = res.data.files || [];
-      if (files.length > 0) {
-        console.log('[DriveManager] Spreadsheet encontrado por nombre "' + nombreArchivo + '"');
-        return files[0];
-      }
-    } catch (e) { /* ignore */ }
+    const res = await drive.files.list({
+      q: `mimeType='application/vnd.google-apps.spreadsheet' and name='${escaped}' and '${carpetaId}' in parents and trashed=false`,
+      fields: 'files(id,name)',
+      pageSize: 10,
+    });
+    const files = res.data.files || [];
+    if (files.length > 0) {
+      console.log('[DriveManager] Spreadsheet encontrado por nombre "' + nombreArchivo + '"');
+      return files[0];
+    }
   }
 
   // Fallback: listar todos los spreadsheets en la carpeta y matchear por tipo
-  try {
-    const res = await drive.files.list({
-      q: `mimeType='application/vnd.google-apps.spreadsheet' and '${carpetaId}' in parents and trashed=false`,
-      fields: 'files(id,name)',
-      pageSize: 50,
-    });
-    const files = res.data.files || [];
-    const t = tipo === 'hospitalizacion' ? 'HOSPITALIZACION' : 'EMERGENCIA';
-    for (const f of files) {
-      const name = f.name.toUpperCase();
-      if (name.includes(t)) {
-        console.log('[DriveManager] Spreadsheet encontrado por listado en carpeta: "' + f.name + '"');
-        return f;
-      }
+  const res = await drive.files.list({
+    q: `mimeType='application/vnd.google-apps.spreadsheet' and '${carpetaId}' in parents and trashed=false`,
+    fields: 'files(id,name)',
+    pageSize: 50,
+  });
+  const files = res.data.files || [];
+  const t = tipo === 'hospitalizacion' ? 'HOSPITALIZACION' : 'EMERGENCIA';
+  for (const f of files) {
+    const name = f.name.toUpperCase();
+    if (name.includes(t)) {
+      console.log('[DriveManager] Spreadsheet encontrado por listado en carpeta: "' + f.name + '"');
+      return f;
     }
-    // Si solo hay un spreadsheet en la carpeta, asumir que es de este tipo
-    if (files.length === 1) {
-      console.log('[DriveManager] Unico spreadsheet en carpeta: "' + files[0].name + '"');
-      return files[0];
-    }
-  } catch (e) { /* ignore */ }
+  }
 
   return null;
 }
@@ -235,30 +212,24 @@ async function buscarSpreadsheetPorNombre(tipo, anio, mesNum, carpetaId) {
 async function obtenerEstadoMes(anio, mesNum) {
   const codigo = meses.generarCodigo(anio, mesNum);
   const nombre = meses.generarNombreCarpeta(anio, mesNum);
-  const existenteDb = storage.obtenerMes(codigo);
-  let carpeta = null;
+  const carpeta = await buscarCarpetaPorNombre(anio, mesNum);
+  const carpetaId = carpeta?.id || null;
   let hosp = null;
   let emerg = null;
-  try {
-    carpeta = await buscarCarpetaPorNombre(anio, mesNum);
-  } catch (e) {
-    console.warn('[DriveManager] No se pudo verificar carpeta del mes ' + codigo + ':', e.message);
-  }
-  const carpetaId = carpeta?.id || existenteDb?.carpeta_id || existenteDb?.carpetaId || null;
   if (carpetaId) {
-    try { hosp = await buscarSpreadsheetPorNombre('hospitalizacion', anio, mesNum, carpetaId); } catch (e) { /* ignore */ }
-    try { emerg = await buscarSpreadsheetPorNombre('emergencia', anio, mesNum, carpetaId); } catch (e) { /* ignore */ }
+    hosp = await buscarSpreadsheetPorNombre('hospitalizacion', anio, mesNum, carpetaId);
+    emerg = await buscarSpreadsheetPorNombre('emergencia', anio, mesNum, carpetaId);
   }
-  const existeCarpeta = !!carpeta || !!existenteDb?.carpeta_id || !!existenteDb?.carpetaId;
-  const existeHosp = !!hosp || !!existenteDb?.hosp_sheet_id;
-  const existeEmerg = !!emerg || !!existenteDb?.emerg_sheet_id;
-  const existe = existeCarpeta || existeHosp || existeEmerg;
+  const existeCarpeta = !!carpeta;
+  const existeHosp = !!hosp;
+  const existeEmerg = !!emerg;
+  const existe = existeCarpeta && existeHosp && existeEmerg;
   return {
     codigo, nombre, anio, mes: mesNum,
-    existe, existeCarpeta, existeHosp, existeEmerg,
+    existe, completo: existe, verificado: true, existeCarpeta, existeHosp, existeEmerg,
     carpetaId: carpetaId || null,
-    hospSheetId: hosp?.id || existenteDb?.hosp_sheet_id || null,
-    emergSheetId: emerg?.id || existenteDb?.emerg_sheet_id || null,
+    hospSheetId: hosp?.id || null,
+    emergSheetId: emerg?.id || null,
   };
 }
 
@@ -270,7 +241,7 @@ async function crearMes(anio, mesNum, opciones = {}) {
   const estado = await obtenerEstadoMes(anio, mesNum);
   if (estado.existe) {
     if (estricto) {
-      const err = new Error('Ya existe la carpeta/archivos de este mes en Google Drive. Si deseas crearlo nuevamente, debes eliminar la carpeta y los archivos manualmente.');
+      const err = new Error('La carpeta y las dos planillas de este mes ya están completas en Google Drive.');
       err.code = 'MES_YA_EXISTE';
       err.status = 409;
       throw err;
@@ -279,13 +250,15 @@ async function crearMes(anio, mesNum, opciones = {}) {
     if (existente) return existente;
   }
 
-  let carpetaId = null;
-  try {
-    console.log('[DriveManager] Creando carpeta: ' + nombreCarpeta);
-    carpetaId = await crearCarpeta(nombreCarpeta);
-  } catch (e) {
-    console.warn('[DriveManager] Error con carpeta Drive: ' + e.message);
-    if (estricto) throw e;
+  let carpetaId = estado.carpetaId;
+  if (!carpetaId) {
+    try {
+      console.log('[DriveManager] Creando carpeta: ' + nombreCarpeta);
+      carpetaId = await crearCarpeta(nombreCarpeta);
+    } catch (e) {
+      console.warn('[DriveManager] Error con carpeta Drive: ' + e.message);
+      if (estricto) throw e;
+    }
   }
 
   if (!carpetaId) {
@@ -296,16 +269,21 @@ async function crearMes(anio, mesNum, opciones = {}) {
   }
 
   const tipos = ['hospitalizacion', 'emergencia'];
-  const result = { codigo, nombre: nombreCarpeta, anio, mes: mesNum, carpetaId };
+  const result = {
+    codigo, nombre: nombreCarpeta, anio, mes: mesNum, carpetaId,
+    hosp_sheet_id: estado.hospSheetId || null,
+    emerg_sheet_id: estado.emergSheetId || null,
+  };
 
   for (const tipo of tipos) {
     let sheetId = null;
     try {
       const nombreArchivo = meses.generarNombreArchivo(tipo, anio, mesNum);
-      const spreadsheetExistente = await buscarSpreadsheetPorNombre(tipo, anio, mesNum, carpetaId);
+      const idExistente = tipo === 'hospitalizacion' ? estado.hospSheetId : estado.emergSheetId;
+      const spreadsheetExistente = idExistente ? { id: idExistente } : null;
       if (spreadsheetExistente) {
         sheetId = spreadsheetExistente.id;
-        console.log('[DriveManager] Spreadsheet existe: "' + spreadsheetExistente.name + '" [' + sheetId + ']');
+        console.log('[DriveManager] Se conserva el spreadsheet existente [' + sheetId + ']');
       } else {
         console.log('[DriveManager] Creando spreadsheet: ' + nombreArchivo);
         sheetId = await crearSpreadsheet(nombreArchivo, carpetaId);
@@ -315,39 +293,31 @@ async function crearMes(anio, mesNum, opciones = {}) {
         const tabs = meses.obtenerNombresTabs(tipo);
         await agregarTabs(sheetId, tabs);
 
-        // Copiar encabezados
-        const mesAnterior = storage.obtenerMesAnterior(tipo);
-        if (mesAnterior && mesAnterior[tipo === 'hospitalizacion' ? 'hosp_sheet_id' : 'emerg_sheet_id']) {
-          const sourceId = mesAnterior[tipo === 'hospitalizacion' ? 'hosp_sheet_id' : 'emerg_sheet_id'];
-          const encabPrev = storage.obtenerEncabezados(tipo, tabs[0]);
-          if (encabPrev && encabPrev.length > 0) {
-            const sheetsClient = await getSheetsClient();
-            for (const tab of tabs) {
-              await sheetsClient.spreadsheets.values.update({
-                spreadsheetId: sheetId, range: tab + '!A1',
-                valueInputOption: 'USER_ENTERED', requestBody: { values: [encabPrev] },
-              });
-            }
-          } else {
-            await copiarEncabezados(sourceId, tabs[0], sheetId, tabs);
-            const encFromGs = await sheets.leerEncabezados(sourceId, tabs[0]);
-            if (encFromGs && encFromGs.length > 0) storage.guardarEncabezados(tipo, tabs[0], encFromGs);
-          }
-        } else {
+        // Los archivos recién creados reciben únicamente los encabezados de la plantilla.
+        if (!spreadsheetExistente) {
           const templateId = tipo === 'hospitalizacion' ? config.sheets.hospitalizacion : config.sheets.emergencia;
-          if (templateId) {
-            const nomEnc = await sheets.leerEncabezados(templateId, tabs[0]);
-            if (nomEnc && nomEnc.length > 0) {
-              const sheetsClient = await getSheetsClient();
-              for (const tab of tabs) {
-                await sheetsClient.spreadsheets.values.update({
-                  spreadsheetId: sheetId, range: tab + '!A1',
-                  valueInputOption: 'USER_ENTERED', requestBody: { values: [nomEnc] },
-                });
-              }
-              storage.guardarEncabezados(tipo, tabs[0], nomEnc);
-            }
+          let encabezados = templateId ? await sheets.leerEncabezados(templateId, tabs[0]) : [];
+          if (!encabezados || !encabezados.length) encabezados = storage.obtenerEncabezados(tipo, tabs[0]) || [];
+          if (!encabezados.length) {
+            const anioAnterior = mesNum === 1 ? anio - 1 : anio;
+            const mesAnterior = mesNum === 1 ? 12 : mesNum - 1;
+            const registroAnterior = storage.obtenerMes(meses.generarCodigo(anioAnterior, mesAnterior));
+            const idAnterior = tipo === 'hospitalizacion'
+              ? registroAnterior?.hosp_sheet_id
+              : registroAnterior?.emerg_sheet_id;
+            if (idAnterior) encabezados = await sheets.leerEncabezados(idAnterior, tabs[0]);
           }
+          if (!encabezados || !encabezados.length) {
+            throw new Error('No se pudieron obtener los encabezados para la planilla ' + tipo + '.');
+          }
+          const sheetsClient = await getSheetsClient();
+          for (const tab of tabs) {
+            await sheetsClient.spreadsheets.values.update({
+              spreadsheetId: sheetId, range: tab + '!A1',
+              valueInputOption: 'USER_ENTERED', requestBody: { values: [encabezados] },
+            });
+          }
+          storage.guardarEncabezados(tipo, tabs[0], encabezados);
         }
       }
     } catch (e) {

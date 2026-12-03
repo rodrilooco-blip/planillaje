@@ -319,4 +319,3 @@ body {
 .month-create-msg { font-size:.82rem; color:#374151; background:#f3f4f6; border:1px solid #d1d5db; padding:.35rem .7rem; border-radius:.5rem; }
 .month-create-msg.error { color:#991b1b; background:#fef2f2; border-color:#fecaca; }
 .month-create-msg.success { color:#166534; background:#f0fdf4; border-color:#bbf7d0; }
-

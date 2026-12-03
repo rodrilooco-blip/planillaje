@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -6,24 +6,24 @@
   <title>Sistema de Planillaje</title>
   <link rel="stylesheet" href="css/main.css?v=24">
   <link rel="stylesheet" href="css/dashboard.css?v=9">
-  <link rel="stylesheet" href="css/menu.css?v=24">
+  <link rel="stylesheet" href="css/menu.css?v=25">
   <link rel="stylesheet" href="css/forms.css?v=23">
 </head>
 <body>
   <main class="doctor-entry-screen" id="doctorEntryScreen">
     <section class="doctor-entry-card" aria-labelledby="doctorEntryTitle">
-      <div class="doctor-entry-brand"><span class="logo-mark">PL</span><div><strong>Planillaje</strong><small>Hospital Miguel Le�n Bermeo</small></div></div>
+      <div class="doctor-entry-brand"><span class="logo-mark">PL</span><div><strong>Planillaje</strong><small>Hospital Miguel León Bermeo</small></div></div>
       <div class="doctor-entry-icon" aria-hidden="true">&#x2695;</div>
-      <p class="doctor-entry-eyebrow">SISTEMA CL�NICO</p>
+      <p class="doctor-entry-eyebrow">SISTEMA CLÍNICO</p>
       <h1 id="doctorEntryTitle">Bienvenido</h1>
-      <p class="doctor-entry-copy">Escribe tus Apellidos y nombres para ingresar. Se mostrar� en tu sesi�n y en el campo del profesional responsable.</p>
+      <p class="doctor-entry-copy">Escribe tus Apellidos y nombres para ingresar. Se mostrará en tu sesión y en el campo del profesional responsable.</p>
       <form id="doctorEntryForm">
-        <label for="doctorEntryName">Apellidos y Nombres del m�dico</label>
+        <label for="doctorEntryName">Apellidos y Nombres del médico</label>
         <input id="doctorEntryName" name="doctorName" type="text" maxlength="120" autocomplete="name" placeholder="Apellidos y nombres" required>
         <button class="btn btn-primary doctor-entry-submit" type="submit">Ingresar al sistema <span aria-hidden="true">&#x2192;</span></button>
         <p class="doctor-entry-error" id="doctorEntryError" role="alert"></p>
       </form>
-      <div class="doctor-entry-note"><span>&#x1F512;</span> El nombre se conserva solo durante esta sesi�n local.</div>
+      <div class="doctor-entry-note"><span>&#x1F512;</span> El nombre se conserva solo durante esta sesión local.</div>
     </section>
   </main>
 
@@ -48,12 +48,12 @@
     <div class="header-status">
       <div class="doctor-identity">
         <span class="doctor-avatar" aria-hidden="true">&#x2695;</span>
-        <span class="doctor-identity-copy"><small>M�DICO EN SESI�N</small><strong id="doctorNameDisplay"></strong></span>
-        <button type="button" id="btnCambiarMedico" class="doctor-change-btn" title="Cambiar m�dico" aria-label="Cambiar m�dico">&#x270E;</button>
+        <span class="doctor-identity-copy"><small>MÉDICO EN SESIÓN</small><strong id="doctorNameDisplay"></strong></span>
+        <button type="button" id="btnCambiarMedico" class="doctor-change-btn" title="Cambiar médico" aria-label="Cambiar médico">&#x270E;</button>
       </div>
       <span class="status-dot" id="statusDot"></span>
       <span id="statusText">Conectando...</span>
-      <button id="btnActualizarCatalogos" class="btn-catalogos" title="Actualizar cat�logos desde Google Sheets" aria-label="Actualizar cat�logos">&#x21BB;</button>
+      <button id="btnActualizarCatalogos" class="btn-catalogos" title="Actualizar catálogos desde Google Sheets" aria-label="Actualizar catálogos">&#x21BB;</button>
     </div>
   </header>
 
@@ -63,17 +63,17 @@
       <div class="sidebar-quick-actions">
         <button type="button" id="btnSidebarInicio"><span>&#x2302;</span> Inicio</button>
         <button type="button" id="btnSidebarRecientes"><span>&#x23F1;</span> Registros recientes</button>
-        <button type="button" id="btnSidebarConfiguracion" aria-expanded="false" aria-controls="sidebarConfigOptions"><span>&#x2699;</span> Configuraci�n <span class="sidebar-config-arrow">&#x25B8;</span></button>
+        <button type="button" id="btnSidebarConfiguracion" aria-expanded="false" aria-controls="sidebarConfigOptions"><span>&#x2699;</span> Configuración <span class="sidebar-config-arrow">&#x25B8;</span></button>
         <div class="sidebar-config-options" id="sidebarConfigOptions" hidden>
           <div class="month-next-action">
-            <strong>Preparar el siguiente mes</strong>
+            <strong>Crear carpeta y archivos del siguiente mes</strong>
             <p id="monthCreationDescription">Comprobando si falta...</p>
             <div id="monthCreationAlerts" class="month-creation-alerts" aria-live="polite"></div>
           </div>
           <button type="button" id="btnArchivosMes">Archivos del mes</button>
           <button type="button" id="btnNuevoMes">Crear mes</button>
           <button type="button" id="btnRedescubrir">Buscar meses en Drive</button>
-          <button type="button" id="btnActualizarCatalogos">Actualizar cat�logos</button>
+          <button type="button" id="btnActualizarCatalogos">Actualizar catálogos</button>
         </div>
       </div>
       <div class="menu-principal" id="menuPrincipal"></div>
@@ -82,38 +82,38 @@
     <main class="content" id="contentArea">
       <div class="welcome-screen" id="welcomeScreen">
         <div class="dashboard-heading">
-          <div><p class="dashboard-eyebrow">PER�ODO VIGENTE <span>&#x2022;</span> SISTEMA ACTIVO</p><h2>Bienvenido, <span id="welcomeDoctorName">m�dico</span></h2><p>Seleccione un m�dulo o inicie un nuevo registro para el corte mensual.</p></div>
+          <div><p class="dashboard-eyebrow">PERÍODO VIGENTE <span>&#x2022;</span> SISTEMA ACTIVO</p><h2>Bienvenido, <span id="welcomeDoctorName">médico</span></h2><p>Seleccione un módulo o inicie un nuevo registro para el corte mensual.</p></div>
           <div class="dashboard-period"><span>&#x2713;</span><div><small>MES ACTIVO</small><strong id="dashboardMonthLabel">Cargando...</strong></div></div>
         </div>
         <div class="dashboard-module-grid">
           <article class="dashboard-module-card emergency-card">
-            <div class="dashboard-card-icon">&#x1F691;</div><span class="dashboard-card-kicker">M�DULO #01</span><h3>Emergencia</h3><p>Planillas de guardia, atenci�n inmediata y observaci�n.</p>
-            <div class="dashboard-module-count"><strong id="dashboardEmergencyCount">-</strong><span id="dashboardEmergencyCountLabel">Registros del mes</span></div>
+            <div class="dashboard-card-icon">&#x1F691;</div><span class="dashboard-card-kicker">MÓDULO #01</span><h3>Emergencia</h3><p>Planillas de guardia, atención inmediata y observación.</p>
+            <div class="dashboard-module-count"><strong id="dashboardEmergencyCount">—</strong><span id="dashboardEmergencyCountLabel">Registros del mes</span></div>
             <button type="button" id="btnDashboardEmergencia">Ir a Emergencia <span>&#x2192;</span></button>
           </article>
           <article class="dashboard-module-card hospital-card">
-            <div class="dashboard-card-icon">&#x1F3E5;</div><span class="dashboard-card-kicker">M�DULO #02</span><h3>Hospitalizaci�n</h3><p>S�banas de piso, procedimientos, ingresos y egresos.</p>
-            <div class="dashboard-module-count"><strong id="dashboardHospitalCount">-</strong><span id="dashboardHospitalCountLabel">Registros del mes</span></div>
-            <button type="button" id="btnDashboardHospitalizacion">Ir a Hospitalizaci�n <span>&#x2192;</span></button>
+            <div class="dashboard-card-icon">&#x1F3E5;</div><span class="dashboard-card-kicker">MÓDULO #02</span><h3>Hospitalización</h3><p>Sábanas de piso, procedimientos, ingresos y egresos.</p>
+            <div class="dashboard-module-count"><strong id="dashboardHospitalCount">—</strong><span id="dashboardHospitalCountLabel">Registros del mes</span></div>
+            <button type="button" id="btnDashboardHospitalizacion">Ir a Hospitalización <span>&#x2192;</span></button>
           </article>
           <article class="dashboard-quick-card">
-            <span class="dashboard-quick-icon">&#x270D;</span><div><span class="dashboard-card-kicker">INGRESO DIRECTO</span><h3>Nuevo registro cl�nico</h3><p>Elige Emergencia u Hospitalizaci�n para abrir su formulario.</p></div>
-            <div class="dashboard-quick-actions"><button type="button" id="btnDashboardNuevo" class="btn btn-primary">Nuevo en Emergencia</button><button type="button" id="btnDashboardNuevoHosp" class="btn btn-secondary">Nuevo en Hospitalizaci�n</button></div>
+            <span class="dashboard-quick-icon">&#x270D;</span><div><span class="dashboard-card-kicker">INGRESO DIRECTO</span><h3>Nuevo registro clínico</h3><p>Elige Emergencia u Hospitalización para abrir su formulario.</p></div>
+            <div class="dashboard-quick-actions"><button type="button" id="btnDashboardNuevo" class="btn btn-primary">Nuevo en Emergencia</button><button type="button" id="btnDashboardNuevoHosp" class="btn btn-secondary">Nuevo en Hospitalización</button></div>
             <small>Atajo: Ctrl + N</small>
           </article>
         </div>
         <div class="dashboard-bottom-row">
-          <div class="dashboard-tip"><span>&#x1F4A1;</span><div><strong>Tu sesi�n est� lista</strong><small>El nombre del m�dico se completar� en cada nuevo registro.</small></div></div>
+          <div class="dashboard-tip"><span>&#x1F4A1;</span><div><strong>Tu sesión está lista</strong><small>El nombre del médico se completará en cada nuevo registro.</small></div></div>
         </div>
         <section class="dashboard-recent-preview" aria-labelledby="dashboardRecentTitle">
           <div class="dashboard-recent-heading"><div><span class="dashboard-card-kicker">ACTIVIDAD</span><h3 id="dashboardRecentTitle">Registros recientes</h3></div><button type="button" id="btnDashboardRecientes" class="btn btn-secondary">Ver registros</button></div>
-          <p>Consulta, edita o imprime los registros del m�dulo y archivo mensual seleccionados.</p>
+          <p>Consulta, edita o imprime los registros del módulo y archivo mensual seleccionados.</p>
         </section>
-        <section class="dashboard-sync-panel" aria-label="Estado de sincronizaci�n">
-          <div><span class="dashboard-card-kicker">SINCRONIZACI�N</span><strong id="dashboardSyncStatus">Revisando estado.</strong><small id="dashboardSyncUpdated">Los cambios pendientes se env�an a Google Sheets.</small></div>
+        <section class="dashboard-sync-panel" aria-label="Estado de sincronización">
+          <div><span class="dashboard-card-kicker">SINCRONIZACIÓN</span><strong id="dashboardSyncStatus">Revisando estado…</strong><small id="dashboardSyncUpdated">Los cambios pendientes se envían a Google Sheets.</small></div>
           <button type="button" id="btnDashboardSync" class="btn btn-secondary">Sincronizar ahora</button>
         </section>
-        <p class="local-capability-note" id="localCapabilityNote" role="status">Conexi�n con Google Sheets: comprobando.</p>
+        <p class="local-capability-note" id="localCapabilityNote" role="status">Conexión con Google Sheets: comprobando…</p>
       </div>
 
       <div class="form-container" id="formContainer" style="display:none;">
@@ -155,7 +155,7 @@
             <tbody id="recentBody"></tbody>
           </table>
         </div>
-        <nav class="recent-pagination" id="recentPagination" aria-label="Paginaci�n de registros">
+        <nav class="recent-pagination" id="recentPagination" aria-label="Paginación de registros">
           <span id="recentPageInfo" aria-live="polite"></span>
           <div><button type="button" id="btnRecentPrev" class="btn btn-secondary">Anterior</button><button type="button" id="btnRecentNext" class="btn btn-secondary">Siguiente</button></div>
         </nav>
@@ -169,7 +169,7 @@
       <p id="monthFilesDescription"></p>
       <label for="monthFileType">Tipo de planilla</label>
       <select id="monthFileType" required>
-        <option value="hospitalizacion">Hospitalizaci�n</option>
+        <option value="hospitalizacion">Hospitalización</option>
         <option value="emergencia">Emergencia</option>
       </select>
       <label for="monthFileExisting">Elegir archivo existente</label>
@@ -201,7 +201,6 @@
   <script src="js/menu.js?v=22"></script>
   <script src="js/recentTable.js?v=32"></script>
   <script src="js/formBuilder.js?v=26"></script>
-  <script src="js/app.js?v=36"></script>
+  <script src="js/app.js?v=37"></script>
 </body>
 </html>
-

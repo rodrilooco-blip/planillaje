@@ -5,7 +5,7 @@ const NOMBRES_MESES = [
 
 function ahora() {
   // La carpeta mensual sigue el calendario operativo del hospital en Ecuador,
-  // aunque el servidor est� configurado en UTC u otra zona horaria.
+  // aunque el servidor esté configurado en UTC u otra zona horaria.
   const partes = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Guayaquil',
     year: 'numeric',
@@ -81,4 +81,3 @@ module.exports = {
   obtenerNombresTabs,
   nombresMeses,
 };
-

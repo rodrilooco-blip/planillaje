@@ -289,23 +289,31 @@ router.get('/meses/pendientes', lecturas, async (req, res) => {
     const construir = async (anio, mes) => {
       const codigo = mesesUtils.generarCodigo(anio, mes);
       const nombre = mesesUtils.generarNombreCarpeta(anio, mes);
-      let estado = { existe: !!storage.obtenerMes(codigo) };
       try {
-        estado = await driveManager.obtenerEstadoMes(anio, mes);
+        const estado = await driveManager.obtenerEstadoMes(anio, mes);
+        return {
+          ...estado,
+          verificado: true,
+          puedeCrear: !estado.existe,
+          faltantes: [
+            ...(!estado.existeCarpeta ? ['carpeta'] : []),
+            ...(!estado.existeHosp ? ['planilla de hospitalización'] : []),
+            ...(!estado.existeEmerg ? ['planilla de emergencia'] : []),
+          ],
+        };
       } catch (e) {
-        // Si falla la consulta a Drive, usar estado local para no bloquear la UI.
+        return {
+          anio, mes, codigo, nombre,
+          verificado: false,
+          existe: false,
+          existeCarpeta: false,
+          existeHosp: false,
+          existeEmerg: false,
+          puedeCrear: false,
+          errorVerificacion: e.message,
+          faltantes: [],
+        };
       }
-      return {
-        anio, mes, codigo, nombre,
-        existe: !!estado.existe,
-        existeCarpeta: !!estado.existeCarpeta,
-        existeHosp: !!estado.existeHosp,
-        existeEmerg: !!estado.existeEmerg,
-        puedeCrear: !estado.existe,
-        motivoBloqueo: estado.existe
-          ? 'Ya existe la carpeta/archivos de este mes en Google Drive. Si deseas crearlo nuevamente, debes eliminar la carpeta y los archivos manualmente.'
-          : '',
-      };
     };
     const [actualEstado, siguienteEstado] = await Promise.all([
       construir(actual.anio, actual.mes),
