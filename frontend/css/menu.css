@@ -6,6 +6,20 @@
   padding: 2px 0 6px 34px;
 }
 
+.month-next-action {
+  margin: 4px 8px 8px 0;
+  padding: 10px;
+  border: 1px solid #dbe5f2;
+  border-radius: 7px;
+  background: #f7faff;
+}
+
+.month-next-action strong { display: block; color: var(--primary); font-size: 12px; }
+.month-next-action p { margin: 4px 0 8px; color: var(--gray-400); font-size: 11px; line-height: 1.4; }
+.month-next-action .month-creation-alerts { display: grid; gap: 6px; margin: 0; }
+.month-next-action .month-create-btn { width: 100%; text-align: center; }
+.month-next-action .month-create-msg { display: block; font-size: 11px; }
+
 .sidebar-config-options button {
   display: block;
   width: 100%;
@@ -172,3 +186,4 @@
   background: #d4e6f1;
   color: var(--hospitalizacion);
 }
+

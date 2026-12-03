@@ -55,8 +55,8 @@ const App = {
           opt.textContent = m.nombre || m.codigo;
           select.appendChild(opt);
         });
-        // Priorizar el mes calendario actual, incluso si quedó otro mes guardado
-        // en el navegador. Si todavía no existe, respetar la selección guardada.
+        // Priorizar el mes calendario actual, incluso si qued� otro mes guardado
+        // en el navegador. Si todav�a no existe, respetar la selecci�n guardada.
         const codigoActual = this.generarCodigoMesActual();
         const mesActual = this.meses.find(m => m.codigo === codigoActual);
         const guardado = localStorage.getItem('planillaje.mes');
@@ -106,19 +106,28 @@ const App = {
     const contenedor = document.getElementById('monthCreationAlerts');
     if (!contenedor) return;
     contenedor.innerHTML = '';
-    const items = [resp?.actual, resp?.siguiente].filter(Boolean);
-    items.forEach(m => {
-      if (m.existe) return;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'month-create-btn';
-      btn.dataset.anio = String(m.anio);
-      btn.dataset.mes = String(m.mes);
-      btn.textContent = `Crear ${m.nombre || m.codigo}`;
-      btn.title = `Crear carpeta y archivos limpios (solo encabezados) para ${m.nombre || m.codigo}`;
-      btn.addEventListener('click', () => this.crearMesPendiente(m.anio, m.mes, btn));
-      contenedor.appendChild(btn);
-    });
+    const siguiente = resp?.siguiente;
+    const descripcion = document.getElementById('monthCreationDescription');
+    if (!siguiente) {
+      if (descripcion) descripcion.textContent = 'No se pudo determinar el siguiente mes.';
+      return;
+    }
+    if (siguiente.existe) {
+      if (descripcion) descripcion.textContent = `La carpeta o los archivos de ${siguiente.nombre || siguiente.codigo} ya existen.`;
+      return;
+    }
+
+    const nombre = siguiente.nombre || siguiente.codigo;
+    if (descripcion) descripcion.textContent = `Falta ${nombre}. Se crear�n la carpeta y las planillas vac�as con solo encabezados.`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'month-create-btn';
+    btn.dataset.anio = String(siguiente.anio);
+    btn.dataset.mes = String(siguiente.mes);
+    btn.textContent = `Crear planillas de ${nombre}`;
+    btn.title = `Crear la carpeta y planillas limpias de ${nombre}, solo con encabezados`;
+    btn.addEventListener('click', () => this.crearMesPendiente(siguiente.anio, siguiente.mes, btn));
+    contenedor.appendChild(btn);
   },
 
   async crearMesPendiente(anio, mes, btn) {
@@ -187,14 +196,14 @@ const App = {
       for (const tipo of Object.keys(elementos)) {
         const [valor, label] = elementos[tipo];
         const dato = respuesta.resumen?.[tipo];
-        valor.textContent = ['ok', 'parcial'].includes(dato?.estado) ? Number(dato.total || 0).toLocaleString('es-EC') : '—';
+        valor.textContent = ['ok', 'parcial'].includes(dato?.estado) ? Number(dato.total || 0).toLocaleString('es-EC') : '-';
         label.textContent = dato?.estado === 'ok' ? 'Registros del mes' :
           (dato?.estado === 'parcial' ? 'Registros contados; revisar hojas' :
           (dato?.estado === 'sin-archivo' ? 'Sin archivo enlazado' : 'Total no disponible'));
       }
     } catch (error) {
       for (const [valor, label] of Object.values(elementos)) {
-        valor.textContent = '—';
+        valor.textContent = '-';
         label.textContent = 'Total no disponible';
       }
     }
@@ -207,14 +216,14 @@ const App = {
     try {
       const respuesta = await API.checkSyncStatus();
       const pendientes = Number(respuesta.pendientes || 0);
-      status.textContent = pendientes ? `${pendientes} registro(s) pendiente(s)` : 'Todo está sincronizado';
+      status.textContent = pendientes ? `${pendientes} registro(s) pendiente(s)` : 'Todo est� sincronizado';
       detail.textContent = pendientes
         ? 'Hay registros locales esperando enviarse a Google Sheets.'
         : 'No hay cambios pendientes de enviar a Google Sheets.';
       if (button) button.disabled = pendientes === 0;
     } catch (error) {
       status.textContent = 'Estado no disponible';
-      detail.textContent = 'No se pudo consultar la cola de sincronización local.';
+      detail.textContent = 'No se pudo consultar la cola de sincronizaci�n local.';
       if (button) button.disabled = true;
     }
   },
@@ -225,11 +234,11 @@ const App = {
     const detail = document.getElementById('dashboardSyncUpdated');
     if (!button) return;
     button.disabled = true;
-    button.textContent = 'Sincronizando…';
+    button.textContent = 'Sincronizando.';
     try {
       const respuesta = await API.forceSync();
-      status.textContent = respuesta.restantes ? `${respuesta.restantes} registro(s) pendiente(s)` : 'Todo está sincronizado';
-      detail.textContent = respuesta.mensaje || 'Se actualizó la sincronización.';
+      status.textContent = respuesta.restantes ? `${respuesta.restantes} registro(s) pendiente(s)` : 'Todo est� sincronizado';
+      detail.textContent = respuesta.mensaje || 'Se actualiz� la sincronizaci�n.';
       await this.actualizarDashboardSync();
     } catch (error) {
       status.textContent = 'No se pudo sincronizar';
@@ -246,7 +255,7 @@ const App = {
     const nombre = (input?.value || '').trim().replace(/\s+/g, ' ');
     const error = document.getElementById('doctorEntryError');
     if (!nombre) {
-      error.textContent = 'Escribe el nombre del médico para continuar.';
+      error.textContent = 'Escribe el nombre del m�dico para continuar.';
       input?.focus();
       return;
     }
@@ -310,7 +319,7 @@ const App = {
       if (header) header.appendChild(indicator);
     }
     if (mes) {
-      const hId = mes.hosp_sheet_id ? `<a href="https://docs.google.com/spreadsheets/d/${mes.hosp_sheet_id}/edit" target="_blank" title="Hospitalización">Hosp</a>` : '-';
+      const hId = mes.hosp_sheet_id ? `<a href="https://docs.google.com/spreadsheets/d/${mes.hosp_sheet_id}/edit" target="_blank" title="Hospitalizaci�n">Hosp</a>` : '-';
       const eId = mes.emerg_sheet_id ? `<a href="https://docs.google.com/spreadsheets/d/${mes.emerg_sheet_id}/edit" target="_blank" title="Emergencia">Emerg</a>` : '-';
       const carpeta = mes.carpeta_id ? `<a href="https://drive.google.com/drive/folders/${mes.carpeta_id}" target="_blank" title="Carpeta mensual">&#x1F4C1;</a>` : '';
       indicator.innerHTML = `${carpeta} ${mes.nombre || mes.codigo} &nbsp; ${hId} ${eId}`;
@@ -336,10 +345,10 @@ const App = {
       else formContainer.insertBefore(info, formContainer.firstChild);
     }
     if (mes && FormBuilder.currentTipo) {
-      const tipo = FormBuilder.currentTipo === 'hospitalizacion' ? 'HOSPITALIZACIÓN' : 'EMERGENCIA';
+      const tipo = FormBuilder.currentTipo === 'hospitalizacion' ? 'HOSPITALIZACI�N' : 'EMERGENCIA';
       const sheetId = FormBuilder.currentTipo === 'hospitalizacion' ? mes.hosp_sheet_id : mes.emerg_sheet_id;
       const hoja = FormBuilder.currentHoja || '';
-      info.innerHTML = `&#x1F4CA; ${mes.nombre || mes.codigo} — ${tipo} / ${hoja}` +
+      info.innerHTML = `&#x1F4CA; ${mes.nombre || mes.codigo} - ${tipo} / ${hoja}` +
         (sheetId ? ` <a href="https://docs.google.com/spreadsheets/d/${sheetId}/edit" target="_blank" style="font-size:10px;color:#a0e9b8;">(Abrir en Drive)</a>` : '');
       Utils.show(info);
     } else {
@@ -383,11 +392,11 @@ const App = {
       const h = await API.getHealth();
       document.getElementById('statusDot').className = 'status-dot online';
       document.getElementById('statusText').textContent = 'Conectado';
-      if (capabilityNote) capabilityNote.textContent = 'Servidor conectado. El estado de las hojas aparece en cada módulo; selecciona una hoja mensual para registrar datos.';
+      if (capabilityNote) capabilityNote.textContent = 'Servidor conectado. El estado de las hojas aparece en cada m�dulo; selecciona una hoja mensual para registrar datos.';
     } catch {
       document.getElementById('statusDot').className = 'status-dot offline';
       document.getElementById('statusText').textContent = 'Sin conexi\u00f3n';
-      if (capabilityNote) capabilityNote.textContent = 'No se pudo conectar al servidor local. Reinicia la aplicación y vuelve a cargar esta página.';
+      if (capabilityNote) capabilityNote.textContent = 'No se pudo conectar al servidor local. Reinicia la aplicaci�n y vuelve a cargar esta p�gina.';
     }
   },
 
@@ -456,13 +465,13 @@ const App = {
     const status = document.getElementById('statusText');
     try {
       if (btn) { btn.disabled = true; btn.classList.add('rotating'); }
-      if (status) status.textContent = 'Actualizando catálogos...';
+      if (status) status.textContent = 'Actualizando cat�logos...';
       const resultado = await API.actualizarCatalogos();
       Autocomplete.limpiarCache();
       if (status) status.textContent = `${resultado.total || 0} datos actualizados`;
       setTimeout(() => { if (status) status.textContent = 'Conectado'; }, 3500);
     } catch (err) {
-      if (status) status.textContent = 'Error al actualizar catálogos';
+      if (status) status.textContent = 'Error al actualizar cat�logos';
       setTimeout(() => this.checkConnection(), 3500);
     } finally {
       if (btn) { btn.disabled = false; btn.classList.remove('rotating'); }
@@ -500,7 +509,7 @@ const App = {
     const mes = this.meses.find(m => m.codigo === codigo);
     const message = document.getElementById('monthFilesMessage');
     if (!dialog || !mes) {
-      Utils.mostrarAlerta(document.getElementById('formMessages'), 'error', 'Selecciona primero un mes válido.');
+      Utils.mostrarAlerta(document.getElementById('formMessages'), 'error', 'Selecciona primero un mes v�lido.');
       return;
     }
     dialog.dataset.mes = codigo;
@@ -571,7 +580,7 @@ const App = {
     const hoja = this.currentView === 'recent' ? RecentTable.currentHoja :
       (FormBuilder.currentHoja || Menu.modulos?.[tipo]?.[0]);
     if (!tipo || !hoja) {
-      Utils.mostrarAlerta(document.getElementById('formMessages'), 'error', 'Selecciona un módulo antes de exportar.');
+      Utils.mostrarAlerta(document.getElementById('formMessages'), 'error', 'Selecciona un m�dulo antes de exportar.');
       return;
     }
     try {
@@ -619,3 +628,4 @@ const App = {
 };
 
 document.addEventListener('DOMContentLoaded', () => App.init());
+

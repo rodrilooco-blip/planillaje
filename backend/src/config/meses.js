@@ -4,8 +4,16 @@ const NOMBRES_MESES = [
 ];
 
 function ahora() {
-  const d = new Date();
-  return { anio: d.getFullYear(), mes: d.getMonth() + 1 };
+  // La carpeta mensual sigue el calendario operativo del hospital en Ecuador,
+  // aunque el servidor est� configurado en UTC u otra zona horaria.
+  const partes = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Guayaquil',
+    year: 'numeric',
+    month: 'numeric',
+  }).formatToParts(new Date());
+  const anio = Number(partes.find(p => p.type === 'year')?.value);
+  const mes = Number(partes.find(p => p.type === 'month')?.value);
+  return { anio, mes };
 }
 
 function siguiente(anio, mes) {
@@ -73,3 +81,4 @@ module.exports = {
   obtenerNombresTabs,
   nombresMeses,
 };
+
