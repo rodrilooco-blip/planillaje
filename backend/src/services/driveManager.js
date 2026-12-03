@@ -281,16 +281,15 @@ async function crearMes(anio, mesNum, opciones = {}) {
   const tipos = ['hospitalizacion', 'emergencia'];
   const result = {
     codigo, nombre: nombreCarpeta, anio, mes: mesNum, carpetaId,
-    hosp_sheet_id: estado.hospSheetId || null,
-    emerg_sheet_id: estado.emergSheetId || null,
+    hosp_sheet_id: null,
+    emerg_sheet_id: null,
   };
-
   for (const tipo of tipos) {
     let sheetId = null;
     try {
       const nombreArchivo = meses.generarNombreArchivo(tipo, anio, mesNum);
-      const idExistente = tipo === 'hospitalizacion' ? estado.hospSheetId : estado.emergSheetId;
-      const spreadsheetExistente = idExistente ? { id: idExistente } : null;
+      const spreadsheetExistente = await buscarSpreadsheetPorNombre(tipo, anio, mesNum, carpetaId);
+
       if (spreadsheetExistente) {
         sheetId = spreadsheetExistente.id;
         console.log('[DriveManager] Se conserva el spreadsheet existente [' + sheetId + ']');
@@ -339,8 +338,17 @@ async function crearMes(anio, mesNum, opciones = {}) {
     else result.emerg_sheet_id = sheetId || null;
   }
 
+  // Verificar que ambos archivos se crearon
+  if (!result.hosp_sheet_id || !result.emerg_sheet_id) {
+    const err = new Error('Se crearon parcialmente los archivos del mes. Carpeta: ' + carpetaId + '. Falta hospitalizacion: ' + !result.hosp_sheet_id + ', emergencia: ' + !result.emerg_sheet_id);
+    err.code = 'ARCHIVOS_INCOMPLETOS';
+    err.status = 500;
+    throw err;
+  }
+
   storage.guardarMes(result);
   return result;
+
 }
 
 async function listarArchivosEnCarpeta(folderId) {

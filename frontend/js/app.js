@@ -106,38 +106,42 @@ const App = {
     const contenedor = document.getElementById('monthCreationAlerts');
     if (!contenedor) return;
     contenedor.innerHTML = '';
-    const siguiente = resp?.siguiente;
     const descripcion = document.getElementById('monthCreationDescription');
-    if (!siguiente) {
-      if (descripcion) descripcion.textContent = 'No se pudo determinar el siguiente mes.';
-      return;
-    }
-    const nombre = siguiente.nombre || siguiente.codigo;
-    if (siguiente.verificado === false) {
-      if (descripcion) descripcion.textContent = `No se pudo comprobar ${nombre} en la carpeta mensual de Google Drive. ${siguiente.errorVerificacion || ''}`;
-      return;
-    }
 
-    if (siguiente.existe) {
-      if (descripcion) descripcion.textContent = `${nombre} ya tiene carpeta y las dos planillas.`;
-      return;
-    }
+    const mesesParaMostrar = [resp?.actual, resp?.siguiente].filter(Boolean);
 
-    const faltantes = siguiente.faltantes || [];
-    const completar = !!siguiente.existeCarpeta;
-    if (descripcion) {
-      const detalle = faltantes.length ? ` Falta: ${faltantes.join(' y ')}.` : '';
-      descripcion.textContent = `${completar ? 'Se encontró la carpeta' : 'No se encontró la carpeta'} de ${nombre}.${detalle} Se crearán los archivos vacíos con solo encabezados.`;
+    let hayAlgoQueCrear = false;
+    mesesParaMostrar.forEach(m => {
+      if (!m || m.verificado === false) return;
+      if (m.existe) return;
+      hayAlgoQueCrear = true;
+
+      const nombre = m.nombre || m.codigo;
+      const faltantes = m.faltantes || [];
+      const completar = !!m.existeCarpeta;
+
+      const texto = document.createElement('div');
+      texto.style.fontSize = '0.82rem';
+      texto.style.marginBottom = '0.25rem';
+      texto.style.color = '#374151';
+      const detalle = faltantes.length ? ' Falta: ' + faltantes.join(' y ') + '.' : '';
+      texto.textContent = (completar ? 'Se encontró la carpeta' : 'No se encontró la carpeta') + ' de ' + nombre + detalle + ' Se crearñn los archivos vacíos con solo encabezados.';
+      contenedor.appendChild(texto);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'month-create-btn';
+      btn.dataset.anio = String(m.anio);
+      btn.dataset.mes = String(m.mes);
+      btn.textContent = (completar ? 'Completar' : 'Crear') + ' carpeta y archivos de ' + nombre;
+      btn.title = (completar ? 'Completar' : 'Crear') + ' la carpeta y las planillas limpias de ' + nombre + ', solo con encabezados';
+      btn.addEventListener('click', () => this.crearMesPendiente(m.anio, m.mes, btn));
+      contenedor.appendChild(btn);
+    });
+
+    if (!hayAlgoQueCrear) {
+      if (descripcion) descripcion.textContent = 'Los meses actual y siguiente ya están completos.';
     }
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'month-create-btn';
-    btn.dataset.anio = String(siguiente.anio);
-    btn.dataset.mes = String(siguiente.mes);
-    btn.textContent = `${completar ? 'Completar' : 'Crear'} carpeta y archivos de ${nombre}`;
-    btn.title = `${completar ? 'Completar' : 'Crear'} la carpeta y las planillas limpias de ${nombre}, solo con encabezados`;
-    btn.addEventListener('click', () => this.crearMesPendiente(siguiente.anio, siguiente.mes, btn));
-    contenedor.appendChild(btn);
   },
 
   async crearMesPendiente(anio, mes, btn) {
